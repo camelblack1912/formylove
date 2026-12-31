@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEXUS MBG">
+<meta name="theme-color" content="#120810">
+<title>NEXUS ♥ MBG</title>
+<style>
+  :root {
+    --bg: #120810;
+    --card: #241122e6;
+    --card-border: #ff7eb355;
+    --accent: #ff7eb3;
+    --accent2: #ffc2dc;
+    --purple: #d98cff;
+    --peach: #ffb899;
+    --rose: #ff6b9a;
+    --text: #fff0f6;
+    --muted: #e8b8d0;
+    --btn: #9c2f62;
+    --btn-skip: #4a283e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  #bg-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+  }
+  .app {
+    position: relative; z-index: 1; display: flex; flex-direction: column;
+    height: 100vh; height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: #221020dd;
+    border-bottom: 1px solid var(--card-border);
+    backdrop-filter: blur(10px);
+  }
+  .brand { font-family: monospace; font-weight: bold; font-size: 15px; color: var(--accent); letter-spacing: 0.5px; }
+  .stats { font-family: monospace; font-size: 12px; color: var(--accent2); font-weight: bold; }
+  main {
+    flex: 1; overflow-y: auto; padding: 14px 14px 86px 14px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 16px; padding: 16px; margin-bottom: 14px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px; font-family: monospace; font-size: 11px; font-weight: bold;
+  }
+  .tag { color: var(--accent); }
+  .meta { color: var(--muted); }
+  .title-main { font-size: 16px; font-weight: 700; line-height: 1.35; margin-bottom: 10px; color: #fff; }
+  .task-text { font-size: 14.5px; line-height: 1.48; margin: 10px 0 14px 0; color: var(--text); }
+  .chk-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 10px; margin-bottom: 6px; border-radius: 10px;
+    background: #1a0b1999; font-size: 13.5px; line-height: 1.35;
+  }
+  .chk-row input[type="checkbox"] {
+    width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0;
+  }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px 0; }
+  .pill {
+    font-family: monospace; font-size: 10px; font-weight: bold;
+    padding: 3px 8px; border-radius: 6px; color: #1a0917;
+  }
+  .timer-box {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #1a0b19cc; border: 1px solid #ff7eb333;
+    border-radius: 12px; padding: 10px 14px; margin: 12px 0;
+  }
+  .timer-val { font-family: monospace; font-size: 26px; font-weight: bold; color: var(--accent2); }
+  .timer-btns { display: flex; gap: 8px; }
+  .btn-row { display: flex; gap: 10px; margin-top: 10px; }
+  button {
+    border: none; border-radius: 10px; padding: 11px 14px;
+    font-family: monospace; font-size: 12px; font-weight: bold;
+    cursor: pointer; transition: transform 0.1s, opacity 0.15s;
+  }
+  button:active { transform: scale(0.97); opacity: 0.9; }
+  .btn-done { flex: 1; background: var(--btn); color: #fff; }
+  .btn-skip { flex: 1; background: var(--btn-skip); color: var(--peach); }
+  .btn-sm { padding: 8px 12px; font-size: 11px; background: #40203b; color: var(--accent2); }
+  .btn-accent { background: #b83b72; color: #fff; }
+  select, input[type="text"] {
+    width: 100%; background: #140914; color: var(--text);
+    border: 1px solid #ff7eb355; border-radius: 10px;
+    padding: 10px 12px; font-size: 14px; outline: none; margin-bottom: 8px;
+  }
+  select:focus, input[type="text"]:focus { border-color: var(--accent); }
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+    display: flex; justify-content: space-around;
+    background: #1c0d1bee; border-top: 1px solid var(--card-border);
+    padding: 8px 4px calc(8px + env(safe-area-inset-bottom)) 4px;
+    backdrop-filter: blur(12px);
+  }
+  .nav-btn {
+    background: transparent; color: var(--muted); border: none;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 10px; font-family: -apple-system, sans-serif; padding: 4px 10px;
+  }
+  .nav-btn .ico { font-size: 18px; }
+  .nav-btn.active { color: var(--accent); }
+  .bar-bg { width: 100%; height: 10px; background: #140914; border-radius: 6px; overflow: hidden; margin: 6px 0; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #ff7eb3, #d98cff); border-radius: 6px; transition: width 0.3s; }
+  .badge-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px; border-radius: 12px; margin-bottom: 8px;
+    background: #1a0b1999; border: 1px solid #3a2238;
+  }
+  .badge-item.unlocked { border-color: var(--accent); background: #2e142acc; }
+  .dict-item {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 10px; border-radius: 10px; background: #1a0b19aa; margin-bottom: 8px;
+    border-left: 3px solid var(--accent);
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(10,4,10,0.82);
+    z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: #241122; border: 1px solid var(--accent);
+    border-radius: 18px; padding: 20px; width: 100%; max-width: 380px; text-align: center;
+  }
+  .list-sm { font-size: 13px; color: var(--muted); padding: 6px 0; border-bottom: 1px solid #ff7eb322; }
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+
+<div class="app">
+  <header>
+    <div class="brand">♥ NEXUS // MBG</div>
+    <div class="stats" id="hdr-stats">🔥 0G | LVL 1</div>
+  </header>
+
+  <main>
+    <!-- SEKME 1: ARAŞTIRMA -->
+    <section id="tab-konu" class="tab-content active">
+      <div class="card">
+        <div class="card-head">
+          <span class="tag">▸ MBG ARAŞTIRMA (100 • 3 ODAK)</span>
+          <span class="meta" id="konu-meta">✓ 0/100</span>
+        </div>
+        <label class="chk-row" style="background:#2e142a;">
+          <input type="checkbox" id="chk-ana" onchange="kaydetCheckbox()">
+          <span id="konu-baslik" style="font-weight:700;font-size:15px;"></span>
+        </label>
+        <div id="odaklar-wrap"></div>
+        <div class="pills">
+          <span class="pill" style="background:#ff7eb3;">ODTÜ MBG</span>
+          <span class="pill" style="background:#d98cff;">PUBMED</span>
+          <span class="pill" style="background:#ffb899;">EL YAZISI</span>
+          <span class="pill" style="background:#ff9ebd;">30 DK ODAK</span>
+        </div>
+        <div class="timer-box">
+          <div class="timer-val" id="timer-display">30:00</div>
+          <div class="timer-btns">
+            <button class="btn-sm btn-accent" id="btn-timer" onclick="toggleTimer()">BAŞLAT</button>
+            <button class="btn-sm" onclick="resetTimer()">SIFIRLA</button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-done" onclick="isaretle('konu', true)">✓ YAPILDI (+40 XP)</button>
+          <button class="btn-skip" onclick="isaretle('konu', false)">↻ ATLA</button>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:#ffc2dc66;">
+        <div class="card-head">
+          <span class="tag" style="color:var(--accent2);">▸ HIZLI DOZ • 5-10 DK (70)</span>
+          <span class="meta" id="hizli-meta">✓ 0/70</span>
+        </div>
+        <div class="task-text" id="hizli-text"></div>
+        <div class="btn-row">
+          <button class="btn-done" onclick="isaretle('hizli', true)">✓ YAPILDI (+15 XP)</button>
+          <button class="btn-skip" onclick="isaretle('hizli', false)">↻ ATLA</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKME 2: DİL -->
+    <section id="tab-dil" class="tab-content">
+      <div class="card" style="border-color:#d98cff66;">
+        <div class="card-head">
+          <span class="tag" style="color:var(--purple);">▸ DİL ÇEVİRİSİ (90)</span>
+          <span class="meta" id="cev-meta">✓ 0/90</span>
+        </div>
+        <select id="dil-select" onchange="dilDegisti()">
+          <option value="Tümü">Tüm Diller (Karışık)</option>
+          <option value="Rusça">Rusça</option>
+          <option value="İspanyolca">İspanyolca</option>
+          <option value="Fransızca">Fransızca</option>
+        </select>
+        <div style="font-family:monospace;font-size:11px;color:var(--accent2);margin-bottom:6px;" id="cev-mod"></div>
+        <div class="task-text" id="cev-text"></div>
+        <div class="btn-row">
+          <button class="btn-done" onclick="isaretle('ceviri', true)">✓ YAPILDI</button>
+          <button class="btn-skip" onclick="isaretle('ceviri', false)">↻ ATLA</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="tag">♥ DİL İLERLEME DURUMU</span></div>
+        <div id="dil-bars"></div>
+      </div>
+    </section>
+
+    <!-- SEKME 3: LAB & DÜZEN -->
+    <section id="tab-gorev" class="tab-content">
+      <div class="card" style="border-color:#ff6b9a66;">
+        <div class="card-head">
+          <span class="tag" style="color:var(--rose);">▸ LAB & PROBLEM (50)</span>
+          <span class="meta" id="prob-meta">✓ 0/50</span>
+        </div>
+        <div class="task-text" id="prob-text"></div>
+        <div class="btn-row">
+          <button class="btn-done" onclick="isaretle('problem', true)">✓ YAPILDI (+50 XP)</button>
+          <button class="btn-skip" onclick="isaretle('problem', false)">↻ ATLA</button>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:#ffb89966;">
+        <div class="card-head">
+          <span class="tag" style="color:var(--peach);">▸ DÜZENLEME & LAB (50)</span>
+          <span class="meta" id="duz-meta">✓ 0/50</span>
+        </div>
+        <div class="task-text" id="duz-text"></div>
+        <div class="btn-row">
+          <button class="btn-done" onclick="isaretle('duzenleme', true)">✓ YAPILDI (+30 XP)</button>
+          <button class="btn-skip" onclick="isaretle('duzenleme', false)">↻ ATLA</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKME 4: SÖZLÜK -->
+    <section id="tab-sozluk" class="tab-content">
+      <div class="card">
+        <div class="card-head"><span class="tag">♥ SÖZLÜK & TERİM EKLE</span></div>
+        <select id="sz-dil">
+          <option value="Rusça">Rusça</option>
+          <option value="İspanyolca">İspanyolca</option>
+          <option value="Fransızca">Fransızca</option>
+          <option value="Biyoloji / Terim">Biyoloji / Terim</option>
+        </select>
+        <input type="text" id="sz-kelime" placeholder="Kelime veya terim">
+        <input type="text" id="sz-anlam" placeholder="Anlamı">
+        <input type="text" id="sz-kok" placeholder="Not / kök bilgisi (isteğe bağlı)">
+        <button class="btn-done" style="width:100%;" onclick="sozlukEkle()">+ ARŞİVE EKLE</button>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="tag">▸ KAYITLI TERİMLER</span>
+          <span class="meta" id="sz-count">0</span>
+        </div>
+        <input type="text" id="sz-ara" placeholder="Ara..." oninput="renderSozluk()">
+        <div id="sz-list"></div>
+      </div>
+    </section>
+
+    <!-- SEKME 5: BAŞARIMLAR & YEDEK -->
+    <section id="tab-profil" class="tab-content">
+      <div class="card">
+        <div class="card-head">
+          <span class="tag">♥ BAŞARIMLAR & ROZETLER</span>
+          <span class="meta" id="rozet-meta">0/12</span>
+        </div>
+        <div id="rozet-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="tag">▸ SON TAMAMLANANLAR</span></div>
+        <div id="gecmis-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="tag">▸ VERİ YEDEKLEME (JSON)</span></div>
+        <div class="btn-row">
+          <button class="btn-done" onclick="veriIndir()">⬇ YEDEĞİ İNDİR</button>
+          <button class="btn-skip" onclick="document.getElementById('file-in').click()">⬆ YÜKLE</button>
+          <input type="file" id="file-in" accept=".json" style="display:none" onchange="veriYukleDosya(event)">
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="nav-btn active" onclick="sekmeAc('konu', this)"><span class="ico">🧬</span>Araştırma</button>
+    <button class="nav-btn" onclick="sekmeAc('dil', this)"><span class="ico">🌍</span>Diller</button>
+    <button class="nav-btn" onclick="sekmeAc('gorev', this)"><span class="ico">⚗️</span>Lab</button>
+    <button class="nav-btn" onclick="sekmeAc('sozluk', this)"><span class="ico">📖</span>Sözlük</button>
+    <button class="nav-btn" onclick="sekmeAc('profil', this)"><span class="ico">♥</span>Profil</button>
+  </nav>
+</div>
+
+<div class="modal-bg" id="modal-10">
+  <div class="modal">
+    <div style="font-family:monospace;color:var(--accent);font-weight:bold;margin-bottom:8px;">♥ 10 GÖREV HATIRLATMASI</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:12px;" id="m10-meta"></div>
+    <div style="background:#1a0b19;padding:14px;border-radius:12px;font-size:14px;line-height:1.4;margin-bottom:14px;" id="m10-text"></div>
+    <button class="btn-done" style="width:100%;" onclick="document.getElementById('modal-10').classList.remove('open')">OKUDUM, KAPAT</button>
+  </div>
+</div>
+
+<script>
+const ARASTIRMA_KONULARI = [
+  ["CRISPR-Cas9 Gen Düzenleme Mekanizması", ["gRNA tasarımı ve PAM dizisi", "NHEJ vs HDR onarım yolakları", "Off-target etkilerini azaltma stratejileri"]],
+  ["PCR ve qPCR (Real-Time PCR) Optimizasyonu", ["Primer tasarımı ve Tm hesabı", "SYBR Green vs TaqMan probları", "Ct değeri ve ΔΔCt analizi"]],
+  ["RNA İnterferans (RNAi): siRNA ve miRNA", ["RISC kompleksi mekanizması", "mRNA yıkımı vs translasyon baskılama", "Gen susturma deneylerinde kontrol grupları"]],
+  ["Epigenetik: DNA Metilasyonu ve Histon Modifikasyonu", ["CpG adacıkları ve gen sessizleştirme", "Histon asetilasyonu (HAT/HDAC)", "Çevresel stresin epigenetik kalıtımı"]],
+  ["Hücre Döngüsü Kontrol Noktaları ve Siklinler", ["CDK-Siklin kompleksleri", "p53 ve Rb tümör baskılayıcıları", "G1/S ve G2/M geçiş regülasyonu"]],
+  ["Apoptoz: İçsel ve Dışsal Yolaklar", ["Mitokondriyel sitokrom c salınımı", "Kaspaz kaskadı (initiator/effector)", "Nekroz ve piroptoz ile farkları"]],
+  ["Otofaji ve Hücresel Homeostaz", ["mTOR sinyal yolağının rolü", "Otofagozom oluşumu ve LC3 belirteci", "Nörodejeneratif hastalıklarla ilişkisi"]],
+  ["Kök Hücreler ve iPSC Teknolojisi", ["Yamanaka faktörleri (OSKM)", "Pluripotensi belirteçleri", "Farklılaşma protokollerinde etik/güvenlik"]],
+  ["Yeni Nesil Dizileme (NGS) Teknolojileri", ["Illumina sequencing-by-synthesis", "Oxford Nanopore uzun okuma avantajı", "Kütüphane hazırlığı ve kalite kontrol (FastQC)"]],
+  ["Tek Hücre RNA Dizileme (scRNA-seq)", ["Hücre izolasyonu ve barkodlama", "UMAP/t-SNE kümeleme analizi", "Hücre heterojenitesinin haritalanması"]],
+  ["Western Blot Problemleri ve Çözümleri", ["Jel yüzdesi ve protein transfer verimi", "Bloklama ajanı (süt tozu vs BSA) seçimi", "Yüksek zemin ve spesifik olmayan bantlar"]],
+  ["Klonlama Vektörleri ve Plazmit Tasarımı", ["Ori, antibiyotik direnci ve MCS bölgesi", "Restriksiyon enzimleri vs Gibson Assembly", "Mavi-beyaz tarama (lacZ) mantığı"]],
+  ["Bakteriyel Transformasyon ve Yetkin Hücreler", ["CaCl2 ısı şoku mekanizması", "Elektroporasyon parametreleri", "Transformasyon verimliliği hesabı"]],
+  ["Kromatin Yeniden Şekillendirme Kompleksleri", ["SWI/SNF kompleksi işlevi", "Nükleozom kaydırma ve uzaklaştırma", "Kanser gelişimindeki mutasyonları"]],
+  ["Alternatif Uçbirleştirme (Alternative Splicing)", ["Spliceozom yapısı ve snRNP'ler", "Exon skipping ve intron retention", "Proteom çeşitliliğine katkısı"]],
+  ["Kodlamayan RNA'lar (lncRNA, circRNA)", ["Gen ifadesinde iskele (scaffold) rolü", "miRNA süngeri olarak circRNA", "Kanserde biyobelirteç potansiyeli"]],
+  ["mRNA Aşıları ve Lipid Nanopartiküller (LNP)", ["N1-metilpsödouridin modifikasyonu", "Endozomal kaçış mekanizması", "5' cap ve poly-A kuyruk stabilitesi"]],
+  ["Hücre İçi Protein Yıkımı: Ubiquitin-Proteazom", ["E1, E2, E3 ligaz kaskadı", "K48 vs K63 polikubiquitinasyon", "PROTAC hedefli protein yıkımı"]],
+  ["Telomerler, Telomeraz ve Hücresel Yaşlanma", ["Uç replikasyon problemi", "Hayflick sınırı ve senesens", "Kanser hücrelerinde telomeraz aktivasyonu"]],
+  ["Genom Çapında İlişkilendirme Çalışmaları (GWAS)", ["SNP ve bağlantı dengesizliği (LD)", "Manhattan grafiği ve p-değer eşiği", "Poligenik risk skorları (PRS)"]],
+  ["Biyoinformatik: Dizi Hizalama Algoritmaları", ["BLAST heuristik mantığı", "Needleman-Wunsch vs Smith-Waterman", "Skorlama matrisleri (BLOSUM62, PAM)"]],
+  ["Filogenetik Ağaç İnşası", ["Uzaklık tabanlı vs Maksimum Olabilirlik", "Bootstrap güvenilirlik değerleri", "Ortolog ve paralog gen ayrımı"]],
+  ["Protein Katlanması ve Şaperonlar", ["Hsp70 ve Hsp90 çalışma mekanizması", "Hidrofobik çökme ve enerji hunisi", "Yanlış katlanma ve amiloid plakları"]],
+  ["AlphaFold ve Yapay Zeka ile Protein Yapısı", ["Çoklu dizi hizalama (MSA) kullanımı", "pLDDT güven skoru yorumlama", "Deneysel X-ışını/Cryo-EM ile farkları"]],
+  ["Memeli Hücre Kültürü ve Kontaminasyon", ["Mikoplazma tespiti ve önleme", "Tripsinleme ve pasajlama zamanlaması", "FBS alternatifleri ve serum-free ortam"]],
+  ["Akış Sitometrisi (Flow Cytometry)", ["FSC/SSC ile hücre boyutu ve granülarite", "Florofor spektral çakışma (compensation)", "Annexin V/PI ile apoptoz tayini"]],
+  ["İmmünofloresan ve Konfokal Mikroskopi", ["Birincil/ikincil antikor özgüllüğü", "Fotobleaching önleme ve DAPI boyama", "Z-stack ile 3B görüntüleme"]],
+  ["ELISA Yöntemi ve Kantitatif Analiz", ["Sandviç vs Rekabetçi ELISA", "Standart eğri ve 4PL regresyon", "Yıkama adımları ve çapraz reaktivite"]],
+  ["Kanser Genetiği: Onkogenler ve Sürücü Mutasyonlar", ["Driver vs Passenger mutasyon ayrımı", "Gen amplifikasyonu ve translokasyon", "Sentetik letalite (BRCA ve PARP inhibitörü)"]],
+  ["Tümör Mikroçevresi (TME) ve İmmün Kaçış", ["PD-1/PD-L1 kontrol noktası yolağı", "Kanser ilişkili fibroblastlar (CAF)", "Hipoksi ve HIF-1α aktivasyonu"]],
+  ["CAR-T Hücre Tedavisi", ["Kimerik antijen reseptörü yapısı", "Viral transdüksiyon süreçleri", "Sitokin salınım sendromu (CRS)"]],
+  ["Bağırsak Mikrobiyomu ve Metabolizma", ["16S rRNA amplikon dizileme", "Kısa zincirli yağ asitleri (bütirat)", "Bağırsak-beyin ekseni sinyalleşmesi"]],
+  ["Antibiyotik Direnç Mekanizmaları", ["Efluks pompaları ve enzim yıkımı", "Plazmit aracılı yatay gen transferi", "Biyofilm tabakası ve tolerans"]],
+  ["Bakteriyofajlar ve Faj Terapisi", ["Litik vs lizojenik yaşam döngüsü", "Konak özgüllüğü ve reseptör bağlanması", "Antibiyotiklerle sinerjik kullanım"]],
+  ["Sentetik Biyoloji ve Genetik Devreler", ["Toggle switch ve Repressilator", "BioBrick standartları ve promotör gücü", "Biyosensör bakteri tasarımı"]],
+  ["DNA Hasar Onarım Yolakları", ["MMR, BER ve NER farkları", "Çift zincir kırıkları (DSB) algılama (ATM/ATR)", "Kanser tedavisinde DNA onarım hedefleri"]],
+  ["Mitokondriyal Genetik ve Kalıtım", ["Heteroplazmi ve eşik etkisi", "Annesel kalıtım mekanizması", "Mitokondriyal hastalıklar ve OXPHOS"]],
+  ["Transgenik Hayvan Modelleri (Knockout/Knock-in)", ["Koşullu (Cre-LoxP) sistem mantığı", "Embriyonik kök hücre enjeksiyonu", "Genotipleme PCR tasarımı"]],
+  ["Bitki Moleküler Genetiği ve Agrobacterium", ["Ti plazmiti ve T-DNA aktarımı", "Kallus kültürü ve rejenerasyon", "Stres direnç genlerinin aktarımı"]],
+  ["Enzim Kinetiği: Michaelis-Menten", ["Km ve Vmax parametrelerinin anlamı", "Yarışmalı vs yarışmasız inhibisyon", "Lineweaver-Burk doğrusallaştırması"]],
+  ["Allosterik Düzenleme ve Metabolik Kontrol", ["T ve R konformasyon durumları", "Geri beslemeli inhibisyon", "Fosfofruktokinaz-1 (PFK-1) örneği"]],
+  ["Sinyal İletimi: GPCR ve İkincil Haberciler", ["Gαs, Gαi, Gαq alt birimleri", "cAMP/PKA ve IP3/DAG yolakları", "Desensitizasyon ve arrestin rolü"]],
+  ["MAPK/ERK ve PI3K/AKT/mTOR Yolakları", ["Reseptör tirozin kinaz (RTK) dimerizasyonu", "Ras-Raf-MEK-ERK fosforilasyon kaskadı", "Hedefe yönelik kanser ilaç direnci"]],
+  ["Wnt/β-katenin ve Notch Gelişim Yolakları", ["β-katenin yıkım kompleksi", "Kök hücre yenilenmesinde rolü", "Lateral inhibisyon mekanizması"]],
+  ["Embriyonik Gelişim ve Hox Genleri", ["Kolinersite (mekansal-zamansal sıra)", "Bikoid ve morfojen gradyanları", "Evrimsel gelişim biyolojisi (Evo-Devo)"]],
+  ["Popülasyon Genetiği ve Hardy-Weinberg", ["Alel frekansı sapma nedenleri", "Genetik sürüklenme ve darboğaz etkisi", "Doğal seçilim türleri"]],
+  ["Nörogenetik ve Sinaptik Plastisite", ["LTP (Uzun süreli güçlenme) mekanizması", "Optogenetik (ChR2) ile nöron kontrolü", "Nörogelişimsel bozuklukların genetiği"]],
+  ["Biyolojik Saat ve Sirkadiyen Genler", ["CLOCK/BMAL1 ve PER/CRY döngüsü", "Transkripsiyonel geri bildirim", "Karanlık/aydınlık gen ifadesi"]],
+  ["Proteomik ve Kütle Spektrometrisi (LC-MS/MS)", ["Triptik sindirim ve peptid haritalama", "iTRAQ/TMT etiketleme teknikleri", "Post-translasyonel modifikasyon (PTM) analizi"]],
+  ["Metabolomik ve Flux Analizi", ["Hedefli vs hedefsiz metabolomik", "Kararlı izotop (13C) işaretleme", "Kanser hücrelerinde Warburg etkisi"]],
+  ["Chromatin Immunoprecipitation (ChIP-seq)", ["Formaldehit çapraz bağlama", "Sonikasyon ile DNA parçalama", "Peak calling ve motif analizi"]],
+  ["ATAC-seq ile Kromatin Erişilebilirliği", ["Tn5 transpozaz tagmentasyon mantığı", "Açık kromatin bölgeleri", "Transkripsiyon faktörü ayak izi"]],
+  ["Hi-C ve 3B Genom Organizasyonu", ["TAD (Topolojik ilişkili alanlar)", "CTCF ve kohezin ilmek (loop) modeli", "Enhancer-promotör etkileşimleri"]],
+  ["X Kromozomu İnaktivasyonu (Lyonizasyon)", ["XIST lncRNA kaplama süreci", "Barr cisimciği oluşumu", "Kısmi kaçış (escape) genleri"]],
+  ["Genomik İmpirinting", ["Ebeveyne özgü ifade mekanizması", "IGF2/H19 bölgesi ve metilasyon", "Prader-Willi ve Angelman sendromları"]],
+  ["Transpozonlar (Sıçrayan Genler)", ["DNA transpozonları vs Retrotranspozonlar", "LINE-1 ve Alu elementlerinin rolü", "Evrimsel genom genişlemesi"]],
+  ["Virüs Genetiği ve Antijenik Kayma", ["Antigenic drift vs shift (İnfluenza)", "Retrovirüs revers transkriptaz hatası", "Zoonotik geçiş mekanizmaları"]],
+  ["Prionlar ve Bulaşıcı Protein Katlanması", ["PrPc -> PrPsc konformasyon dönüşümü", "Proteaz direnci ve sterilizasyon zorluğu", "Nükleik asitsiz kalıtım modeli"]],
+  ["Hücre Zarı Taşıması ve İyon Kanalları", ["Voltaj/ligand kapılı kanallar", "Patch-clamp elektrofizyoloji temeli", "Kistik fibrozis ve CFTR mutasyonu"]],
+  ["Endositoz ve Ekzositoz Mekanizmaları", ["Klatrin kaplı vezikül oluşumu", "SNARE proteinleri ve membran füzyonu", "Reseptör aracılı LDL alımı"]],
+  ["Hücre İskeleti ve Motor Proteinler", ["Aktin, mikrotübül ve ara filamentler", "Kinezin vs Dinein yönlülüğü", "Kanser metastazında migrasyon"]],
+  ["Hücre-Hücre Bağlantıları ve EMT", ["E-kadherin kaybı ve N-kadherin artışı", "Epitelyal-Mezenkimal Geçiş (EMT)", "Tight junction ve bariyer işlevi"]],
+  ["Doku Mühendisliği ve Biyomalzemeler", ["Hücre iskeleti (scaffold) gözenekliliği", "Biyouyumlu hidrojeller", "3B biyoyazıcı ve vaskülarizasyon"]],
+  ["Organoidler ve Mini-Organ Modelleri", ["Matrigel içinde 3B büyüme", "Hasta kaynaklı tümör organoidleri", "İlaç tarama avantajları"]],
+  ["Mikroakışkanlar (Lab-on-a-Chip)", ["Laminar akış ve düşük reaktif tüketimi", "Organ-on-a-chip fizyolojik simülasyon", "Hızlı tanı (POC) kiti tasarımı"]],
+  ["Biyosensörler ve Yüzey Plazmon Rezonansı", ["SPR ile etiketsiz etkileşim ölçümü", "Kd (ayrışma sabiti) hesabı", "Kovalent sensör immobilizasyonu"]],
+  ["X-Işını Kristalografisi ve Cryo-EM", ["Protein kristalizasyon koşulları", "Vitrifiye buzda tek parçacık analizi", "Çözünürlük ve atomik modelleme"]],
+  ["NMR Spektroskopisi ile Protein Dinamiği", ["Çözelti içinde konformasyonel esneklik", "15N/13C izotop işaretleme", "Ligand bağlanma haritalaması"]],
+  ["Gen Terapisi: AAV ve Lentivirüs Vektörleri", ["Taşıma kapasitesi sınırları (4.7 kb)", "İmmünojenisite ve serotip seçimi", "Entegrasyon riski vs episomal ifade"]],
+  ["Primer Tasarımı ve Primer-Dimer Sorunu", ["GC içeriği (%40-60) ve 3' uç stabilitesi", "Hairpin ve self-dimer analizi", "Hedef dışı bağlanma (NCBI Primer-BLAST)"]],
+  ["Klonlamada Gibson Assembly vs Golden Gate", ["Örtüşen uç (overlap) tasarımı", "Type IIS restriksiyon enzimleri", "Çoklu parça (multi-fragment) verimi"]],
+  ["Biyolojik İstatistik: p-değeri ve Güç Analizi", ["Tip I ve Tip II hata dengesi", "Çoklu test düzeltmesi (Bonferroni/FDR)", "Örneklem büyüklüğü (power) hesabı"]],
+  ["ANOVA ve Non-Parametrik Testler", ["Normal dağılım ve varyans homojenliği", "Kruskal-Wallis ve Mann-Whitney U", "Post-hoc test seçimi (Tukey/Dunn)"]],
+  ["RNA İzolasyonu ve Stabilite (RNaz Kontrolü)", ["TRIzol / fenol-kloroform prensibi", "A260/280 ve A260/230 saflık oranları", "RIN skoru ile RNA bütünlüğü"]],
+  ["cDNA Sentezi ve Revers Transkriptaz", ["Oligo(dT) vs Random hexamer primer", "gDNA kontaminasyonu ve DNaz işlemi", "RT-minus kontrolünün önemi"]],
+  ["Maya (S. cerevisiae) Model Organizma", ["Haploid/diploid yaşam döngüsü", "Yeast two-hybrid (Y2H) protein etkileşimi", "Homolog rekombinasyon kolaylığı"]],
+  ["Drosophila melanogaster Genetiği", ["Balancer kromozomların mantığı", "GAL4/UAS sistemi ile doku özgüllüğü", "P-element mutagenezi"]],
+  ["C. elegans ve Gelişim Biyolojisi", ["Şeffaf vücut ve sabit hücre soyu", "RNAi besleme (feeding) yöntemi", "Yaşlanma ve daf-2 mutasyonları"]],
+  ["Zebrafish (Danio rerio) Modelleri", ["Hızlı dış gelişim ve şeffaf embriyo", "Morpholino ile gen baskılama", "Kardiyak ve rejenerasyon çalışmaları"]],
+  ["Genetik Danışmanlık ve Klinik Genetik", ["Otozomal dominant/resesif penetrasyon", "Varyant sınıflandırması (ACMG kriterleri)", "VUS (anlamı bilinmeyen varyant) sorunu"]],
+  ["Sıvı Biyopsi ve ctDNA Analizi", ["Dolaşımdaki tümör DNA'sı fragman boyu", "Minimal kalıntı hastalık (MRD) takibi", "Dijital PCR (ddPCR) hassasiyeti"]],
+  ["Farmakogenomik ve Kişiselleştirilmiş Tıp", ["CYP450 enzim polimorfizmleri", "Hızlı vs yavaş metabolizörler", "İlaç dozu optimizasyonu"]],
+  ["Bitkilerde Fotosentez ve RuBisCO", ["C3, C4 ve CAM karbon fiksasyonu", "Fotorespirasyon kayıplarını azaltma", "Kloroplast genom mühendisliği"]],
+  ["Azot Fiksasyonu ve Rhizobium Simbiyozu", ["Nod faktörleri ve kök nodül oluşumu", "Nitrogenaz enziminin oksijen hassasiyeti", "Tarımda gübre bağımlılığını azaltma"]],
+  ["Ekstremofiller ve Biyoteknolojik Enzimler", ["Termofiller ve Taq polimeraz adaptasyonu", "Halofillerde ozmotik denge", "Endüstriyel deterjan ve katalizör kullanımı"]],
+  ["Biyoremediasyon ve Genetik Mühendislik", ["Ağır metal bağlayan metallotiyoneinler", "Petrol parçalayan bakteri yolakları", "Biyolojik güvenlik ve salım riskleri"]],
+  ["İnsan Genom Projesi Sonrası Karanlık Genom", ["Tekrarlayan dizilerin (%45+) işlevi", "Kromozom evrimi ve senteni blokları", "Pangenom referans haritası"]],
+  ["Genom Düzenlemede Base Editing ve Prime Editing", ["Çift zincir kırığı olmadan nokta mutasyon", "pegRNA ve ters transkriptaz birleşimi", "Klinik uygulamalardaki üstünlükleri"]],
+  ["Yapay Zeka ile İlaç Keşfi ve Docking", ["Moleküler yerleştirme (docking) skorları", "ADMET ve toksisite tahminleri", "Sanal tarama (virtual screening)"]],
+  ["Makine Öğrenmesi ile Biyobelirteç Seçimi", ["Aşırı öğrenme (overfitting) riski", "Özellik seçimi (feature selection)", "ROC eğrisi ve AUC yorumlama"]],
+  ["Hücre Dışı Veziküller ve Eksozomlar", ["Biogenez ve CD63/CD81 belirteçleri", "İlaç taşıyıcı sistem potansiyeli", "Ultrasantrifüj vs SEC izolasyonu"]],
+  ["Gıda Biyoteknolojisi ve Fermantasyon", ["Hassas fermantasyon ile protein üretimi", "Probiyotik suş stabilitesi", "Metabolik mühendislik ile verim"]],
+  ["Adli Genetik ve STR Analizi", ["Kısa ardışık tekrarlar (CODIS lokusları)", "Kapiler elektroforez pik yorumlama", "Karışık DNA profili çözümlemesi"]],
+  ["Antik DNA (aDNA) Çalışmaları", ["Deaminasyon ve post-mortem hasar", "Temiz oda kontaminasyon önlemleri", "İnsan göç ve evrim haritaları"]],
+  ["Yağ Metabolizması ve Lipidomik", ["Lipid damlacıkları (lipid droplets)", "Sfingolipidler ve hücre sinyali", "Ferroptoz ve lipid peroksidasyonu"]],
+  ["Oksidatif Stres ve Antioksidan Savunma", ["Reaktif oksijen türleri (ROS) kaynakları", "NRF2/KEAP1 stres yanıt yolağı", "Glutatyon (GSH) döngüsü"]],
+  ["Kriyo-Koruma ve Hücre Dondurma", ["DMSO toksisitesi ve soğuma hızı (1°C/dk)", "Vitrifikasyon prensibi", "Hücre çözme sonrası canlılık (Trypan blue)"]],
+  ["Laboratuvar Biyogüvenlik Seviyeleri (BSL 1-4)", ["Biyogüvenlik kabini (Tip II) hava akışı", "Otoklav doğrulama ve biyolojik atık", "Kişisel koruyucu donanım (KKD)"]],
+  ["Bilimsel Makale Okuma ve Eleştirel Analiz", ["Şekil/grafik kontrollerini sorgulama", "Korelasyon vs nedensellik hatası", "Yöntem (Materials & Methods) tekrarlanabilirliği"]],
+  ["Biyoloji Araştırmalarında Açık Bilim", ["GEO/SRA veri yükleme standartları", "FAIR veri prensipleri", "Reprodüktibilite krizine çözümler"]]
+];
+
+const DUZENLEME_GOREVLERI = [
+  "Bilgisayarındaki ders notlarını ve makaleleri 'MBG-DersKodu / Hafta / Konu' yapısıyla yeniden klasörle.",
+  "İndirdiğin PDF makaleleri Zotero veya Mendeley benzeri bir kaynakça düzeninde etiketleyip grupla.",
+  "Çalışma masandaki eşyaları 'aktif çalışma / laboratuvar / dinlenme' bölgelerine göre ayır.",
+  "Laboratuvar defterindeki son deney notlarını tarih, amaç, protokol ve sonuç olarak gözden geçir.",
+  "Haftalık ODTÜ ders ve lab programını zaman bloklaması sistemine göre yeniden düzenle.",
+  "Telefonundaki gereksiz bildirimleri kapatıp sadece önemli iletişim ve takvim uyarılarını bırak.",
+  "Okuduğun makalelerden aldığın alıntıları tek bir 'Literatür Özeti' dosyasında birleştir.",
+  "Çanta içi düzenini yenile: lab önlüğü, gözlük, kalem, defter ve şarj için sabit bölmeler belirle.",
+  "Masaüstündeki ekran görüntülerini ve geçici dosyaları temizleyip arşiv klasörüne taşı.",
+  "Kitaplığını/not raflarını 'Moleküler, Genetik, Kimya/Fizik, Dil, Roman' olarak yeniden grupla.",
+  "Kıyafet dolabını 'kampüs, lab uyumlu (kapalı/rahat), ev, özel gün' olarak düzenle.",
+  "Çalışma defterinde çok sık karıştırdığın formül/protokolleri ilk sayfaya 'hızlı indeks' olarak yaz.",
+  "Telefonundaki fotoğraf galerisini 'ders/tahta/mikroskop görüntüleri' ve 'kişisel' olarak albümlere ayır.",
+  "Yatak başucunu ve uyku alanını ekransız, sakin bir dinlenme düzenine geçir.",
+  "E-posta kutunu 'ODTÜ/Dersler, Hocalar/Asistanlar, Burs/Staj, Arşiv' olarak temizle.",
+  "Çalışma ortamındaki post-it ve dağınık kağıtları tek bir panoda standartlaştır.",
+  "Müzik çalma listelerini 'derin okuma, lab/analiz, yürüyüş, dinlenme' olarak ayır.",
+  "Kişisel bakım ve sabah hazırlık eşyalarını kullanım sırasına göre diz.",
+  "Kablo ve şarj aletlerini etiketleyerek tek bir düzenli kutuda topla.",
+  "Haftalık harcama ve bütçe kalemlerini 'Ulaşım/Yemek, Akademik/Kitap, Kişisel' olarak düzenle.",
+  "Önemli belgeleri (öğrenci belgesi, transkript, sertifika) tek bir dijital klasörde topla.",
+  "Laboratuvar protokol çıktılarının arasına ayraç ekleyerek hızlı bulunur yap.",
+  "Su şişesi, çay/kahve ve atıştırmalık köşeni çalışma masasına ergonomik uzaklıkta kur.",
+  "Sınav haftası için 'Hızlı Tekrar' klasörü açıp özet tabloları orada topla.",
+  "Çalışma koltuğu, lamba açısı ve ekran yüksekliğini boyun/göz sağlığına göre ayarla.",
+  "Birikmiş 'sonra okuyacağım' tarayıcı sekmelerini en fazla 5 sekmeye indirge.",
+  "Gardırop çekmecelerini dikey katlama yöntemiyle düzenle.",
+  "Staj/burs başvuruları için CV, niyet mektubu ve referans taslaklarını birleştir.",
+  "Günlük yapılacaklar listeni Eisenhower Matrisi'ne (Acil/Önemli) göre 4 kutuda düzenle.",
+  "Çalışma masasının solunu 'Dijital/PC', sağını 'Analog/Defter' alanı olarak ayır.",
+  "Haftalık uyku ve dinlenme saatlerini takviminde koruyucu bloklar olarak işaretle.",
+  "Kırtasiye malzemelerini kullanım sıklığına göre ayır.",
+  "Evdeki yedek pil, bant, makas gibi küçük araçları şeffaf bir kutuda topla.",
+  "Mutfaktaki sık kullandığın kupa ve hazırlık gereçlerini en kolay erişilen rafa al.",
+  "Kampüs hazırlığını hızlandırmak için kapı yanında sabit bir 'çıkış köşesi' yap.",
+  "Buzdolabındaki yiyecekleri tüketim önceliğine göre sırala.",
+  "Kullanmadığın eski ders fotokopilerini ayırıp arşiv veya geri dönüşüme kaldır.",
+  "Mesajlaşma uygulamalarında 'Ders/Grup, Lab, Aile, Arkadaşlar' klasör düzeni oluştur.",
+  "Not alma şablonunu standartlaştır: Başlık, Anahtar Kelimeler, Özet ve Açık Sorular.",
+  "Biyoinformatik/kod dosyalarını 'data, scripts, results, figures' klasör yapısına geçir.",
+  "Kişisel hedeflerini 'Bu Ay, Bu Dönem, Bu Yıl' olarak görünür tek bir sayfaya yaz.",
+  "Çalışma odasındaki görsel dikkat dağıtıcıları temizleyip ferah bir görüş alanı yarat.",
+  "Haftalık temizlik ve çamaşır işlerini günlere dağıtılmış mikro-rutinlere böl.",
+  "Kullanmadığın 5-10 eşyayı ayırıp bağışla, sat veya geri dönüştür.",
+  "Geceden ertesi günün kıyafetini ve çantasını hazırlayacağın küçük bir alan düzenle.",
+  "Dil çalışma defterini 'Rusça, İspanyolca, Fransızca' olarak 3 ayrı ayraçla böl.",
+  "Yeni öğrendiğin teknik kelimeleri tek bir sözlük sayfasında topla.",
+  "Yedekleme yap: önemli tez/lab/ders dosyalarını Drive'a senkronize et.",
+  "Masa lambası ve ortam ışığını akşam gözü yormayacak sıcak tona ayarla.",
+  "Haftalık ders/lab notlarının en kritik 3 konusunu tek bir özet karta indirge."
+];
+
+const DILLER = ["Rusça", "İspanyolca", "Fransızca"];
+const KOLAY = [
+  "Alfabe/temel ses sisteminden 8 yeni ses/harf öğren ve sesli okuyup Türkçe okunuşunu yaz.",
+  "Temel selamlaşma ve vedalaşma ifadelerinden 5 tanesini telaffuzlarıyla Türkçeye çevir.",
+  "1-10 arası sayıları öğren, her biriyle kısa bir adet/saat ifadesi yazıp Türkçeye aktar.",
+  "Günlük nezaket kalıplarını (lütfen, teşekkür, özür, rica ederim) bağlamlarıyla Türkçeye çevir.",
+  "Haftanın günlerini öğren ve kendi ders/lab programından 3 kısa cümle oluşturup çevir.",
+  "Temel zamirleri (ben, sen, o, biz) öğrenip her biriyle en basit isim cümlesini kur.",
+  "Renklerden 7 tanesini öğren ve odandaki 5 eşyayı tanımlayıp Türkçeye çevir.",
+  "Aile bireyleri ve arkadaş kelimelerini öğrenip 3 tanıtım cümlesi çevir.",
+  "Mevsimler ve hava durumuyla ilgili 6 temel kelimeyi kısa cümlelerde kullanıp çevir.",
+  "Saat sorma ve tam saatleri söyleme kalıbını öğrenip 3 örnek diyaloğu Türkçeye çevir.",
+  "Yön/yer belirten 6 temel kelimeyi (sağ, sol, iç, dış, üst, alt) öğrenip Türkçeyle eşleştir.",
+  "Temel yiyecek/içeceklerden 8 kelime öğrenip 'istiyorum' kalıbıyla 3 cümle çevir.",
+  "Soru kelimelerini (kim, ne, nerede, ne zaman) öğrenip 4 basit soru-cevap çevir.",
+  "Günlük sık kullanılan 8 sıfatı (büyük, küçük, hızlı, yavaş vb.) zıtlarıyla Türkçeye çevir.",
+  "Kendini (isim, bölüm, şehir) 3 kısa cümleyle tanıtma kalıbını yaz, oku ve çevir."
+];
+const ORTA = [
+  "Kısa bir kafe veya restoran sipariş diyaloğunu doğal Türkçe konuşma diline çevir.",
+  "Şimdiki zamanda sık kullanılan 6 fiilin çekimini öğrenip günlük rutinini anlatan 4 cümle çevir.",
+  "Geçmiş zaman yapısını incele ve dün yaptığın 4 şeyi yazıp Türkçeye çevir.",
+  "Sık kullanılan 3 deyimi veya halk ifadesini birebir anlamı ve Türkçe karşılığıyla karşılaştır.",
+  "Bir kampüs/metro veya havaalanı tabelası/anons metnini sade Türkçeye çevir.",
+  "Olumsuz cümle ve soru birleşimini kullanarak 5 kısa günlük diyalog cümlesi çevir.",
+  "Kısa bir şehir tanıtımı paragrafını kültürel kavramları koruyarak Türkçeye uyarla.",
+  "Kendi yazdığın 4 cümlelik bir kısa hikayeyi bu dile çevir, ardından doğruluğunu kontrol et.",
+  "Bir tarif veya laboratuvar güvenlik talimatındaki 6 adımı doğru emir kipiyle çevir.",
+  "Bu dildeki 5 'sahte dost' veya çok anlamlı kelimeyi analiz edip örnek cümle kur."
+];
+const ZOR = [
+  "Kısa bir bilim haberi başlığı ve ilk paragrafını terminolojiyi koruyarak Türkçeye çevir.",
+  "Edebi bir betimleme veya şiir kıtasını ritim ve duygu bütünlüğüyle Türkçeye uyarla.",
+  "Bir felsefi alıntı veya tarihi konuşmadan 3-4 cümleyi üslubunu koruyarak Türkçeye çevir.",
+  "Moleküler biyoloji ile ilgili kısa bir özet (abstract) parçasını akıcı Türkçeye aktar.",
+  "Bir atasözünün veya kültürel şakanın kökenini araştırıp aynı etkiyi veren Türkçe karşılığını yaz."
+];
+
+const CEVIRI_HAVUZU = [];
+const CEVIRI_MAP = {};
+DILLER.forEach(dil => {
+  KOLAY.forEach((s, i) => {
+    const o = { id: `${dil}_K_${i+1}`, dil, seviye: "KOLAY", metin: `[${dil.toUpperCase()} • KOLAY ${i+1}/15] ${s}` };
+    CEVIRI_HAVUZU.push(o); CEVIRI_MAP[o.id] = o;
+  });
+  ORTA.forEach((s, i) => {
+    const o = { id: `${dil}_O_${i+1}`, dil, seviye: "ORTA", metin: `[${dil.toUpperCase()} • ORTA ${i+1}/10] ${s}` };
+    CEVIRI_HAVUZU.push(o); CEVIRI_MAP[o.id] = o;
+  });
+  ZOR.forEach((s, i) => {
+    const o = { id: `${dil}_Z_${i+1}`, dil, seviye: "ZOR", metin: `[${dil.toUpperCase()} • ZOR ${i+1}/5] ${s}` };
+    CEVIRI_HAVUZU.push(o); CEVIRI_MAP[o.id] = o;
+  });
+});
+
+const PROBLEM_GOREVLERI = [
+  "Bir PCR deneyinde hiç bant çıkmadığını varsay; sorunu 5 kök nedene böl ve test sırasını çıkar.",
+  "Hücre kültüründe tekrarlayan mikoplazma/bakteri kontaminasyonunu 5 adımda izole edip çöz.",
+  "Western Blot'ta yüksek zemin ve zayıf sinyal problemini 5 teknik parametreye böl.",
+  "Vize/final haftasında lab raporlarıyla sınavları çakıştırmadan yönetmeyi 5 parçaya böl.",
+  "Yeni bir gRNA (CRISPR) tasarlarken off-target riskini düşürme sürecini 5 adıma böl.",
+  "Okuduğun bir makaledeki verilerin tekrarlanabilir olmama riskini 5 kontrol maddesine böl.",
+  "RNA izolasyonunda düşük verim ve A260/230 düşüklüğünü 5 olası nedene böl.",
+  "Bakteriyel transformasyonda hiç koloni çıkmamasını 5 kontrol noktasına ayır.",
+  "Kısıtlı lab bütçesiyle bir aylık sarf malzeme ve reaktif planını 5 önceliğe böl.",
+  "Büyük bir biyoinformatik veri setindeki (RNA-seq) kalite sorunlarını 5 analiz adımına böl.",
+  "Bir enzimatik reaksiyonda beklenmeyen inhibisyon sorununu 5 deneysel teste böl.",
+  "Yeni bir projede literatür taraması yaparken bilgi yığınına boğulmamayı 5 adıma böl.",
+  "Akış sitometrisinde spektral çakışma ve kapılama (gating) hatalarını 5 parçaya böl.",
+  "Plazmit ligasyon veriminin düşük çıkmasını 5 kontrol maddesine böl.",
+  "Yoğun laboratuvar saatleri arasında uyku ve beslenme düzenini korumayı 5 parçaya böl.",
+  "Kendi yazdığın bir bilimsel raporun dil ve akış hatalarını 5 düzenleme turuna böl.",
+  "Yabancı dilde teknik makale okuma hızını 2 katına çıkarmayı 5 adıma böl.",
+  "Sınav öncesi çok kapsamlı bir dersi (ör. Genetik) 5 günlüğe bölüp çöküş riskini belirle.",
+  "Bir grup projesinde görev dağılımı ve gecikme krizini 5 yönetim adımına böl.",
+  "Hücre canlılık testinde tutarsız sonuçları 5 hata kaynağına böl.",
+  "ELISA standart eğrisinde R² değerinin düşük çıkmasını 5 hataya böl.",
+  "Klonlama sırasında yanlış çerçeve (frameshift) mutasyonu riskini 5 kontrol adımına böl.",
+  "Laboratuvar güvenlik ve atık ayrıştırma sürecini 5 sıfır-hata kuralına böl.",
+  "Bir sunumu (20 dk) 5 dakikada en net anlatacak 5 parçaya böl.",
+  "Ekran süresini ve sosyal medya dağılmalarını 5 somut önlem adımına böl.",
+  "Yüksek lisans/staj başvurularında kabul şansını artırmayı 5 stratejik parçaya böl.",
+  "Bir araştırma hipotezini sıfırdan test edip yanlışlamayı 5 bilimsel adıma böl.",
+  "Dondurulmuş hücre stoklarının çözülünce düşük canlılık vermesini 5 nedene böl.",
+  "Primer-dimer oluşumunu ve spesifik olmayan amplifikasyonu 5 optimizasyon adımına böl.",
+  "Konfokal mikroskopta fotobleaching ve zayıf floresans sorununu 5 ayara böl.",
+  "Kısıtlı zamanında Rusça/İspanyolca/Fransızca çalışmasını sürdürmeyi 5 parçaya böl.",
+  "Veri görselleştirmede karmaşık bir grafiği okunaklı hale getirmeyi 5 kurala böl.",
+  "Lab defterindeki dağınık notlardan makale yöntem bölümü çıkarmayı 5 adıma böl.",
+  "Antibiyotik seçimi ve stok konsantrasyon hazırlama hatalarını 5 kontrol noktasına böl.",
+  "Çoklu test düzeltmesi olmadan çıkan sahte pozitif bulgu riskini 5 adıma böl.",
+  "Sözlü sunum öncesi heyecanı kontrol etmeyi 5 pratik prova adımına böl.",
+  "Bir yıl boyunca kesintisiz günlük çalışma serisini korumayı 5 kırılma noktasına böl.",
+  "Deney sırasında beklenmedik elektrik/cihaz arızası B planını 5 parçaya böl.",
+  "Jel elektroforezinde bantların eğri/yayvan çıkmasını 5 fiziksel nedene böl.",
+  "Aynı anda yürüyen 2 lab deneyi ve 1 ödevi çakıştırmadan planlamayı 5 adıma böl.",
+  "Kişisel bütçeyi kitap, ulaşım ve sosyal yaşam arasında dengelemeyi 5 parçaya böl.",
+  "Bir proteinin çözünürlüğünü artırmayı 5 ekspresyon şartına böl.",
+  "İmmünofloresan boyamada çapraz reaktivite riskini 5 kontrol deneyine böl.",
+  "Büyük bir ödev/tez dosyasını veri kaybına karşı 5 yedekleme adımına böl.",
+  "Klinik genetik bir vaka analizini 5 tanı ve etik değerlendirme parçasına böl.",
+  "Stres ve zihinsel yorgunluk anlarında verimli mola vermeyi 5 kısa rutine böl.",
+  "Yeni bir laboratuvar cihazını öğrenme sürecini 5 güvenli kullanım adımına böl.",
+  "Ders çalışırken pasif okumayı aktif hatırlamaya çevirmeyi 5 parçaya böl.",
+  "Hafta sonu dinlenmeyle eksik konuları kapatma dengesini 5 parçaya böl.",
+  "Bir deney protokolünü başka bir öğrencinin hatasız yapacağı 5 bölüme ayır."
+];
+
+const HIZLI_DOZ_GOREVLERI = [
+  "Çalıştığın son moleküler yolağı deftere bakmadan 3 kutu ve 2 okla kağıda çiz.",
+  "Bugün okuduğun 1 kavramı lise öğrencisine anlatırmış gibi 3 cümleyle özetle.",
+  "Dünkü derste işlenen en önemli 5 terimi sırayla hatırlamaya çalış.",
+  "Kendi kendine bir sınav sorusu uydur ve cevabında geçmesi gereken 3 anahtar kelime yaz.",
+  "Bir PCR döngüsünün 3 temel aşamasını (sıcaklık ve süreleriyle) bakmadan yaz.",
+  "Seçtiğin dilden rastgele 3 kelime seçip aynı kısa cümlede kullan.",
+  "Son kullandığın formülün (C1V1=C2V2 veya ΔΔCt) birimlerini kontrol ederek yaz.",
+  "5 dakika boyunca zihninden basit molarite ve seyreltme hesapları yap.",
+  "Bugün en çok takıldığın 1 konuyu 'Neyi tam anlamadım?' diye 2 cümlede yaz.",
+  "Hücre döngüsü kontrol noktalarını ve kilit proteinlerini 60 saniyede sesli sırala.",
+  "Rastgele bir teknik terimin Latince/Yunanca kökünü tahmin et.",
+  "Bugün telefon başında gereksiz harcadığın süreyi tahmin et ve yarın için 1 kural yaz.",
+  "Gözlerin kapalı 2 dakika odandaki veya labdaki 10 eşyayı zihninde konumlandır.",
+  "Çalıştığın konudan sınavda şaşırtabilecek 1 tuzağı işaretle.",
+  "Bir pipet veya tüp düzenini daha ergonomik nasıl kullanacağını düşün.",
+  "Okuduğun 1 bulgunun 'ya kontrol grubu olmasaydı?' sorusuna yanıtını yaz.",
+  "Notlarını açıp sayfa kenarına 3 adet sınav sorusu başlığı ekle.",
+  "Sevdiğin bir Türkçe deyimi seçili yabancı dile en yakın anlamıyla çevir.",
+  "5 dakika içinde masandaki son 1 haftalık dağınıklığı tek bir klasöre al.",
+  "İki farklı yöntemi (ör. DNA vs RNA veya qPCR vs RT-PCR) T-tablosunda kıyasla.",
+  "Bugünkü en verimsiz alışkanlığını tespit et ve yarınki küçük değişikliğini yaz.",
+  "Temel 20 amino asitten rastgele 5 tanesini polar/apolar/yüklü olarak grupla.",
+  "Çözemediğin bir soruyu istenen sonuçtan geriye doğru 2 adım analiz et.",
+  "Uzun bir paragrafı anlam kaybı olmadan tek bir özet cümleye indirge.",
+  "Bugün öğrendiğin 1 hücresel mekanizmayı günlük hayattan bir benzetmeyle eşleştir.",
+  "60 saniye içinde 'A' harfiyle başlamayan 10 biyoloji/genetik terimi say.",
+  "Önümüzdeki 48 saati 3 öncelik bloğuna böl.",
+  "Eski bir sınav sorusunu aç; çözmeden sadece ilk hangi yöntemin kullanılacağını bul.",
+  "El yazınla 5 farklı laboratuvar cihazını/yöntemini tek cümleyle tanımla.",
+  "Günlük rutininde zaman kaybettiren 1 küçük engeli bul ve çözüm yaz.",
+  "Kısa bir makale özetini oku, kapat ve hiç bakmadan 2 cümleyle sesli özetle.",
+  "Yarınki lab/ders için 3 maddelik mini bir hata yapmama listesi çıkar.",
+  "Seçili dilde 5 zıt anlamlı kelime çifti yaz.",
+  "Bir dersteki grafik/şekle bak ve 2 dakikada en kritik 2 çıkarımını not al.",
+  "Haftalık hedefini en çok zorlayacak 1 riski ve B planını yaz.",
+  "Zihninde 100'den geriye 7'şer sayarak kısa bir odaklanma ısınması yap.",
+  "Bugün yaptığın küçük bir dikkatsizliğin kök nedenini 1 cümlede yaz.",
+  "Bir enzimin sıcaklığı veya pH'ı çok artarsa ne olacağını 2 cümlede özetle.",
+  "Dağınık 3 notunu küçük bir özet kart mantığıyla tek yerde birleştir.",
+  "Seçili dilde 3 yeni kelimeyi telaffuzlarıyla sesli tekrarla.",
+  "Yaklaşan sınavda hangi konularda '%80 hazır', hangilerinde '%30 hazır' olduğunu işaretle.",
+  "Bir arkadaşının konuyu yanlış anladığını varsay; 3 cümlelik net bir açıklama yaz.",
+  "5 dakika içinde masandaki 1 eşyanın yerini daha rahat kullanacağın şekilde değiştir.",
+  "Bugün gördüğün bir deneyde pozitif ve negatif kontrol ne olmalıydı?",
+  "2 dakika gözünün önündeki tek bir nesneyi tüm detaylarıyla incele.",
+  "Son 3 günde araştırdığın 1 konunun ana fikrini 30 saniyede sesli anlat.",
+  "Bir sonraki çalışma bloğun için net bir bitiş kriteri yaz.",
+  "Sınav stresini azaltmak için kendine gerçekçi 1 hatırlatma yaz.",
+  "Biyolojik bir olayı 'Uyarı -> Sinyal -> Yanıt' zinciriyle özetle.",
+  "Kendi notlarındaki karışık bir kısaltmayı daha net yaz.",
+  "Dün ertelediğin 1 küçük işin sadece ilk 5 dakikasını başlat.",
+  "Bugünkü çalışma performansına 1-10 puan ver ve 1 artırmak için neden yaz.",
+  "Seçili dilde içinde bulunduğun odayı 2-3 basit cümleyle tarif et.",
+  "Çalıştığın konudan 'eğer bu protein mutasyona uğrarsa ne olur?' sorusu kur.",
+  "Kendi notlarındaki en karmaşık 2 satırı temizle.",
+  "Önümüzdeki haftanın en yorucu gününü belirle ve o güne hafif tempo planı koy.",
+  "Sık karıştırdığın 1 kuralı kendine özgü kısa bir şifreyle kodla.",
+  "5 dakika sessiz kalıp zihnini meşgul eden 3 düşünceyi kağıda boşalt.",
+  "Önceki bir araştırma konundan 3 spesifik detayı hatırlamaya çalış.",
+  "1 uzun tanım cümlesini kendi günlük kelimelerinle yeniden kur.",
+  "Büyük bir ödev/konuyu 5 dakikada 3 parçaya bölüp tahmini dakikalarını yaz.",
+  "Bugünkü en verimli 30 dakikanı neyin mümkün kıldığını yaz.",
+  "Yarınki çalışma için açık olması gereken sadece 2 kaynağı hazırla.",
+  "İki farklı derste ortak geçen 1 kavramı (ör. denge, enerji) kıyasla.",
+  "Kendine 'Şu an bilmediğim en kritik 1 şey ne?' diye sor ve not al.",
+  "Sözlü sunum provası: bir konuyu aynaya karşı 60 saniye anlat.",
+  "Bir DNA dizisinin (5'-ATGCCG-3') tamamlayıcı RNA dizisini yaz.",
+  "Bugün yaptığın en küçük iyi işi ve yarınki ilk hedefini kilitle.",
+  "Zorlandığın halde devam ettiğin 1 anı seçip kendine küçük bir not yaz.",
+  "3 derin nefes al, omuzlarını gevşet ve 1 dakika dinlen."
+];
+
+const KEY = "nexus_mbg_zeren_v1";
+let veri = veriYukle();
+let sure = 30 * 60, timerId = null;
+
+function yeniVeri() {
+  return {
+    aktif: {
+      konu_idx: Math.floor(Math.random() * ARASTIRMA_KONULARI.length),
+      duzenleme: DUZENLEME_GOREVLERI[Math.floor(Math.random() * DUZENLEME_GOREVLERI.length)],
+      ceviri_id: agirlikliCeviriSec(new Set(), null, "Tümü").id,
+      problem: PROBLEM_GOREVLERI[Math.floor(Math.random() * PROBLEM_GOREVLERI.length)],
+      hizli: HIZLI_DOZ_GOREVLERI[Math.floor(Math.random() * HIZLI_DOZ_GOREVLERI.length)]
+    },
+    secili_dil: "Tümü",
+    tamamlanan: { konu: [], duzenleme: [], ceviri: [], problem: [], hizli: [] },
+    atlanan: { konu: [], duzenleme: [], ceviri: [], problem: [], hizli: [] },
+    konu_detay: {},
+    seri: { gun: 0, son_tarih: "", xp: 0 },
+    tamamlanan_kayit: [],
+    sozluk: [],
+    toplam_biten_sayac: 0
+  };
+}
+
+function veriYukle() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return yeniVeri();
+    const v = JSON.parse(raw);
+    if (!v.aktif || !v.seri) return yeniVeri();
+    return v;
+  } catch { return yeniVeri(); }
+}
+
+function veriKaydet() {
+  localStorage.setItem(KEY, JSON.stringify(veri));
+}
+
+function agirlikliCeviriSec(tamamSet, mevcutId, seciliDil) {
+  const dil = seciliDil || veri.secili_dil || "Tümü";
+  let havuz = dil === "Tümü" ? CEVIRI_HAVUZU : CEVIRI_HAVUZU.filter(g => g.dil === dil);
+  let kalan = havuz.filter(g => !tamamSet.has(g.id) && g.id !== mevcutId);
+  if (!kalan.length) return havuz[Math.floor(Math.random() * havuz.length)];
+  const k = kalan.filter(g => g.seviye === "KOLAY");
+  const o = kalan.filter(g => g.seviye === "ORTA");
+  const z = kalan.filter(g => g.seviye === "ZOR");
+  if (k.length) return (Math.random() < 0.8 || !o.length) ? k[Math.floor(Math.random() * k.length)] : o[Math.floor(Math.random() * o.length)];
+  if (o.length && z.length) return Math.random() < 0.6 ? o[Math.floor(Math.random() * o.length)] : z[Math.floor(Math.random() * z.length)];
+  const src = o.length ? o : z;
+  return src[Math.floor(Math.random() * src.length)];
+}
+
+function siradakiSec(kat, liste, mevcut) {
+  const tamam = new Set(veri.tamamlanan[kat]);
+  if (kat === "ceviri") return agirlikliCeviriSec(tamam, mevcut).id;
+  const atla = veri.atlanan[kat].filter(x => x !== mevcut && !tamam.has(x));
+  if (atla.length && Math.random() < 0.4) return atla[Math.floor(Math.random() * atla.length)];
+  const yeni = liste.filter(x => !tamam.has(x) && !atla.includes(x) && x !== mevcut);
+  if (yeni.length) return yeni[Math.floor(Math.random() * yeni.length)];
+  if (atla.length) return atla[Math.floor(Math.random() * atla.length)];
+  veri.tamamlanan[kat] = [];
+  return liste[Math.floor(Math.random() * liste.length)];
+}
+
+function seriGuncelle(xp) {
+  const d = new Date();
+  const bugun = d.toISOString().slice(0, 10);
+  d.setDate(d.getDate() - 1);
+  const dun = d.toISOString().slice(0, 10);
+  if (veri.seri.son_tarih === dun) { veri.seri.gun += 1; veri.seri.son_tarih = bugun; }
+  else if (veri.seri.son_tarih !== bugun) { veri.seri.gun = 1; veri.seri.son_tarih = bugun; }
+  veri.seri.xp += xp;
+}
+
+function isaretle(kat, yapildi) {
+  const bugun = new Date().toISOString().slice(0, 10);
+  let mevcut, havuz, okunabilir, xp = 30;
+  if (kat === "konu") {
+    mevcut = String(veri.aktif.konu_idx);
+    havuz = ARASTIRMA_KONULARI.map((_, i) => String(i));
+    okunabilir = ARASTIRMA_KONULARI[veri.aktif.konu_idx][0];
+    xp = 40;
+  } else if (kat === "duzenleme") {
+    mevcut = veri.aktif.duzenleme; havuz = DUZENLEME_GOREVLERI; okunabilir = mevcut; xp = 30;
+  } else if (kat === "ceviri") {
+    mevcut = veri.aktif.ceviri_id; havuz = CEVIRI_HAVUZU.map(g => g.id);
+    const sev = CEVIRI_MAP[mevcut].seviye;
+    okunabilir = CEVIRI_MAP[mevcut].metin;
+    xp = sev === "KOLAY" ? 20 : (sev === "ORTA" ? 35 : 55);
+  } else if (kat === "hizli") {
+    mevcut = veri.aktif.hizli; havuz = HIZLI_DOZ_GOREVLERI; okunabilir = mevcut; xp = 15;
+  } else {
+    mevcut = veri.aktif.problem; havuz = PROBLEM_GOREVLERI; okunabilir = mevcut; xp = 50;
+  }
+
+  let tetik10 = false;
+  if (yapildi) {
+    if (!veri.tamamlanan[kat].includes(mevcut)) {
+      veri.tamamlanan[kat].push(mevcut);
+      veri.tamamlanan_kayit.unshift({ tarih: bugun, kategori: kat.toUpperCase(), kat_sira: veri.tamamlanan[kat].length, metin: okunabilir });
+      veri.toplam_biten_sayac += 1;
+      if (veri.toplam_biten_sayac % 10 === 0) tetik10 = true;
+    }
+    veri.atlanan[kat] = veri.atlanan[kat].filter(x => x !== mevcut);
+    seriGuncelle(xp);
+  } else {
+    if (!veri.tamamlanan[kat].includes(mevcut) && !veri.atlanan[kat].includes(mevcut)) veri.atlanan[kat].push(mevcut);
+  }
+
+  const yeni = siradakiSec(kat, havuz, mevcut);
+  if (kat === "konu") veri.aktif.konu_idx = Number(yeni);
+  else if (kat === "ceviri") veri.aktif.ceviri_id = yeni;
+  else veri.aktif[kat] = yeni;
+
+  veriKaydet();
+  renderAll();
+  if (tetik10 && veri.tamamlanan_kayit.length) {
+    const s = veri.tamamlanan_kayit[Math.floor(Math.random() * veri.tamamlanan_kayit.length)];
+    document.getElementById("m10-meta").innerText = `${s.kategori} • #${s.kat_sira} • ${s.tarih}`;
+    document.getElementById("m10-text").innerText = s.metin;
+    document.getElementById("modal-10").classList.add("open");
+  }
+}
+
+function dilDegisti() {
+  const secim = document.getElementById("dil-select").value;
+  veri.secili_dil = secim;
+  if (secim !== "Tümü" && CEVIRI_MAP[veri.aktif.ceviri_id].dil !== secim) {
+    veri.aktif.ceviri_id = agirlikliCeviriSec(new Set(veri.tamamlanan.ceviri), veri.aktif.ceviri_id, secim).id;
+  }
+  veriKaydet();
+  renderAll();
+}
+
+function kaydetCheckbox() {
+  const idx = String(veri.aktif.konu_idx);
+  const odaklar = [0,1,2].map(i => document.getElementById("chk-o-"+i).checked);
+  veri.konu_detay[idx] = { ana: document.getElementById("chk-ana").checked, odaklar };
+  veriKaydet();
+}
+
+function dilYuzde(dil) {
+  const t = new Set(veri.tamamlanan.ceviri);
+  let y = 0, k = 0, o = 0, z = 0;
+  CEVIRI_HAVUZU.forEach(g => {
+    if (g.dil === dil && t.has(g.id)) {
+      if (g.seviye === "KOLAY") { y += 2; k++; }
+      else if (g.seviye === "ORTA") { y += 4; o++; }
+      else { y += 6; z++; }
+    }
+  });
+  return { y: Math.min(100, y), k, o, z };
+}
+
+function renderAll() {
+  const lvl = Math.floor(veri.seri.xp / 200) + 1;
+  document.getElementById("hdr-stats").innerText = `♥ ${veri.seri.gun}G | LVL ${lvl} (${veri.seri.xp} XP)`;
+
+  const idx = veri.aktif.konu_idx;
+  const [baslik, odaklar] = ARASTIRMA_KONULARI[idx];
+  const det = veri.konu_detay[String(idx)] || { ana: false, odaklar: [false, false, false] };
+  document.getElementById("konu-baslik").innerText = baslik;
+  document.getElementById("chk-ana").checked = !!det.ana;
+  document.getElementById("odaklar-wrap").innerHTML = odaklar.map((o, i) => `
+    <label class="chk-row">
+      <input type="checkbox" id="chk-o-${i}" ${det.odaklar[i] ? "checked" : ""} onchange="kaydetCheckbox()">
+      <span><b>Odak ${i+1}:</b> ${o}</span>
+    </label>
+  `).join("");
+  document.getElementById("konu-meta").innerText = `✓ ${veri.tamamlanan.konu.length}/100`;
+
+  document.getElementById("hizli-text").innerText = veri.aktif.hizli;
+  document.getElementById("hizli-meta").innerText = `✓ ${veri.tamamlanan.hizli.length}/70`;
+
+  document.getElementById("dil-select").value = veri.secili_dil || "Tümü";
+  const tCev = new Set(veri.tamamlanan.ceviri);
+  const ilg = veri.secili_dil === "Tümü" ? CEVIRI_HAVUZU : CEVIRI_HAVUZU.filter(g => g.dil === veri.secili_dil);
+  const kolK = ilg.filter(g => g.seviye === "KOLAY" && !tCev.has(g.id)).length;
+  document.getElementById("cev-mod").innerText = kolK > 0 ? "MOD: %80 Kolay / %20 Orta" : "MOD: %60 Orta / %40 Zor";
+  document.getElementById("cev-text").innerText = CEVIRI_MAP[veri.aktif.ceviri_id].metin;
+  document.getElementById("cev-meta").innerText = `✓ ${tCev.size}/90 • Kolay: ${kolK}`;
+
+  document.getElementById("dil-bars").innerHTML = DILLER.map(d => {
+    const s = dilYuzde(d);
+    return `<div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;font-family:monospace;">
+        <b>${d.toUpperCase()}</b><span>%${s.y} (K:${s.k} O:${s.o} Z:${s.z})</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${s.y}%"></div></div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("prob-text").innerText = veri.aktif.problem;
+  document.getElementById("prob-meta").innerText = `✓ ${veri.tamamlanan.problem.length}/50`;
+  document.getElementById("duz-text").innerText = veri.aktif.duzenleme;
+  document.getElementById("duz-meta").innerText = `✓ ${veri.tamamlanan.duzenleme.length}/50`;
+
+  renderSozluk();
+  renderProfil();
+}
+
+function sozlukEkle() {
+  const k = document.getElementById("sz-kelime").value.trim();
+  const a = document.getElementById("sz-anlam").value.trim();
+  const kok = document.getElementById("sz-kok").value.trim();
+  const dil = document.getElementById("sz-dil").value;
+  if (!k || !a) return;
+  veri.sozluk.unshift({ dil, kelime: k, anlam: a, kok });
+  document.getElementById("sz-kelime").value = "";
+  document.getElementById("sz-anlam").value = "";
+  document.getElementById("sz-kok").value = "";
+  veriKaydet();
+  renderSozluk();
+}
+
+function sozlukSil(i) {
+  veri.sozluk.splice(i, 1);
+  veriKaydet();
+  renderSozluk();
+}
+
+function renderSozluk() {
+  const q = (document.getElementById("sz-ara").value || "").toLowerCase();
+  const arr = veri.sozluk.map((x, i) => ({...x, i})).filter(x => `${x.dil} ${x.kelime} ${x.anlam} ${x.kok}`.toLowerCase().includes(q));
+  document.getElementById("sz-count").innerText = `${arr.length}/${veri.sozluk.length}`;
+  document.getElementById("sz-list").innerHTML = arr.map(x => `
+    <div class="dict-item">
+      <div>
+        <div style="font-size:11px;color:var(--accent);font-family:monospace;">${x.dil}</div>
+        <div style="font-weight:700;">${x.kelime} <span style="font-weight:400;color:var(--muted);">— ${x.anlam}</span></div>
+        ${x.kok ? `<div style="font-size:12px;color:var(--accent2);margin-top:2px;">${x.kok}</div>` : ""}
+      </div>
+      <button class="btn-sm" style="background:#471a2d;color:#ff85a2;" onclick="sozlukSil(${x.i})">✕</button>
+    </div>
+  `).join("") || `<div style="font-size:13px;color:var(--muted);">Henüz kayıt yok.</div>`;
+}
+
+function renderProfil() {
+  const t = veri.tamamlanan;
+  const toplam = t.konu.length + t.duzenleme.length + t.ceviri.length + t.problem.length + t.hizli.length;
+  const kolayDil = DILLER.filter(d => dilYuzde(d).k >= 15).length;
+  const rozetler = [
+    ["İlk Kıvılcım", "1 görev tamamla", toplam >= 1],
+    ["Haftalık Disiplin", "7 günlük seri", veri.seri.gun >= 7],
+    ["Demir İrade", "30 günlük seri", veri.seri.gun >= 30],
+    ["Genetik Çırak", "5 araştırma bitir", t.konu.length >= 5],
+    ["Moleküler Mimar", "25 araştırma bitir", t.konu.length >= 25],
+    ["Kelime Avcısı", "Sözlüğe 10 kayıt", veri.sozluk.length >= 10],
+    ["Büyük Sözlükçü", "Sözlüğe 50 kayıt", veri.sozluk.length >= 50],
+    ["Poliglot Başlangıcı", "10 çeviri tamamla", t.ceviri.length >= 10],
+    ["Dil Fatihi", "1 dilde tüm kolaylar", kolayDil >= 1],
+    ["Lab Sorun Çözücü", "10 problem çöz", t.problem.length >= 10],
+    ["Sınav Koruyucu", "10 Hızlı Doz", t.hizli.length >= 10],
+    ["Usta Araştırmacı", "1000 XP aş", veri.seri.xp >= 1000]
+  ];
+  document.getElementById("rozet-meta").innerText = `${rozetler.filter(r => r[2]).length}/12`;
+  document.getElementById("rozet-list").innerHTML = rozetler.map(r => `
+    <div class="badge-item ${r[2] ? "unlocked" : ""}">
+      <div style="font-size:18px;">${r[2] ? "★" : "🔒"}</div>
+      <div>
+        <div style="font-weight:700;font-size:13px;color:${r[2] ? "#ffc2dc" : "#8b6d86"};">${r[0]}</div>
+        <div style="font-size:11.5px;color:var(--muted);">${r[1]}</div>
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("gecmis-list").innerHTML = veri.tamamlanan_kayit.slice(0, 12).map(k =>
+    `<div class="list-sm"><b>[${k.tarih}] ${k.kategori}</b> — ${k.metin}</div>`
+  ).join("") || `<div style="font-size:13px;color:var(--muted);">Henüz tamamlanan görev yok.</div>`;
+}
+
+function sekmeAc(id, btn) {
+  document.querySelectorAll(".tab-content").forEach(e => e.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(e => e.classList.remove("active"));
+  document.getElementById("tab-" + id).classList.add("active");
+  btn.classList.add("active");
+}
+
+function toggleTimer() {
+  const b = document.getElementById("btn-timer");
+  if (timerId) { clearInterval(timerId); timerId = null; b.innerText = "DEVAM"; }
+  else {
+    b.innerText = "DURAKLAT";
+    timerId = setInterval(() => {
+      if (sure > 0) {
+        sure--;
+        const m = String(Math.floor(sure / 60)).padStart(2, "0");
+        const s = String(sure % 60).padStart(2, "0");
+        document.getElementById("timer-display").innerText = `${m}:${s}`;
+      } else { clearInterval(timerId); timerId = null; b.innerText = "BAŞLAT"; alert("30 dakikalık araştırma süren tamamlandı!"); }
+    }, 1000);
+  }
+}
+function resetTimer() {
+  if (timerId) { clearInterval(timerId); timerId = null; }
+  sure = 30 * 60;
+  document.getElementById("timer-display").innerText = "30:00";
+  document.getElementById("btn-timer").innerText = "BAŞLAT";
+}
+
+function veriIndir() {
+  const blob = new Blob([JSON.stringify(veri, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "zeren_veri_takip.json";
+  a.click();
+}
+function veriYukleDosya(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try { veri = JSON.parse(r.result); veriKaydet(); renderAll(); alert("Yedek başarıyla yüklendi!"); }
+    catch { alert("Geçersiz JSON dosyası."); }
+  };
+  r.readAsText(f);
+}
+
+// Arka Plan Kalp Animasyonu
+const cvs = document.getElementById("bg-canvas");
+const ctx = cvs.getContext("2d");
+let W, H;
+function resize() { W = cvs.width = window.innerWidth; H = cvs.height = window.innerHeight; }
+window.addEventListener("resize", resize); resize();
+
+const hearts = Array.from({ length: 22 }, () => ({
+  x: Math.random() * W, y: Math.random() * H,
+  s: 6 + Math.random() * 10, v: 0.35 + Math.random() * 0.7,
+  p: Math.random() * Math.PI * 2, c: Math.random() > 0.5 ? "rgba(255,110,155,0.22)" : "rgba(195,52,110,0.22)"
+}));
+
+function drawHeart(x, y, s, color) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = color; ctx.beginPath();
+  ctx.moveTo(0, s * 0.3);
+  ctx.bezierCurveTo(-s, -s * 0.5, -s * 1.4, s * 0.6, 0, s * 1.4);
+  ctx.bezierCurveTo(s * 1.4, s * 0.6, s, -s * 0.5, 0, s * 0.3);
+  ctx.fill(); ctx.restore();
+}
+
+let tick = 0;
+function loop() {
+  tick++; ctx.clearRect(0, 0, W, H);
+  hearts.forEach(h => {
+    h.y -= h.v; h.x += Math.sin(tick * 0.02 + h.p) * 0.3;
+    if (h.y < -30) { h.y = H + 20; h.x = Math.random() * W; }
+    drawHeart(h.x, h.y, h.s, h.c);
+  });
+  requestAnimationFrame(loop);
+}
+loop();
+renderAll();
+</script>
+</body>
+</html>
